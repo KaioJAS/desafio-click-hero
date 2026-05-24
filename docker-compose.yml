@@ -1,0 +1,51 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      target: dev
+    command: npm run dev
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+    environment:
+      PORT: ${PORT:-3000}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      NODE_ENV: ${NODE_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      TAKEDOWN_QUEUE_NAME: ${TAKEDOWN_QUEUE_NAME:-takedown}
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  test:
+    profiles:
+      - test
+    build:
+      context: .
+      target: dev
+    command: npm test
+    environment:
+      NODE_ENV: test
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      TAKEDOWN_QUEUE_NAME: takedown-test
+      LOG_LEVEL: silent
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      redis:
+        condition: service_healthy

@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.env
+.git
+*.log
+npm-debug.log*
+docker-compose.override.yml
